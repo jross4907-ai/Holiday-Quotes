@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>North Pole Cinema — Quote Matcher</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-border: #243049;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #dc2626;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --selected: #f59e0b;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1e1626 0%, var(--bg) 72%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1.15rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Status & Controls Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--gold);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .audio-btn {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .instruction-banner {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid #1e293b;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      text-align: center;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .instruction-banner.warn {
+      background: rgba(220, 38, 38, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    .instruction-banner.good {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    /* Two-Column Match Arena */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .col-header {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tile {
+      width: 100%;
+      min-height: 68px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 2px solid #26334d;
+      background: #0f1624;
+      color: var(--text);
+      text-align: left;
+      font-size: 0.84rem;
+      line-height: 1.32;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.25s ease;
+    }
+
+    .tile:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .tile.movie-tile {
+      justify-content: center;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.86rem;
+      background: linear-gradient(180deg, #162036, #0f1624);
+    }
+
+    .tile.selected {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.16);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.28);
+    }
+
+    .tile.matched {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      opacity: 0.68;
+      cursor: default;
+    }
+
+    .tile.shake {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.2);
+      animation: shakeTile 0.35s ease;
+    }
+
+    @keyframes shakeTile {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* Victory Banner */
+    .victory-card {
+      border: 2px solid var(--green);
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.24), rgba(19, 26, 42, 0.96));
+      text-align: center;
+    }
+
+    .victory-card h2 {
+      margin: 0 0 6px;
+      color: #4ade80;
+      font-size: 1.22rem;
+      letter-spacing: 0.04em;
+    }
+
+    .secret-box {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: #060a12;
+      border: 1px solid var(--green);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #fef08a;
+      word-break: break-all;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-panel h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #08101c;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+
+    .custom-pair {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 8px;
+    }
+
+    .char-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .char-badge.over {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .url-box {
+      width: 100%;
+      min-height: 58px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #060b14;
+      color: #38bdf8;
+      padding: 10px;
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      word-break: break-all;
+      resize: none;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .error-text {
+      color: #f87171;
+      font-size: 0.82rem;
+      margin: 0;
+    }
+
+    .hint-text {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin: 0;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand" id="secretHeader" title="North Pole Cinema">
+        <span class="brand-icon">🎬</span>
+        <div>
+          <h1>North Pole Cinema</h1>
+          <p>Christmas Movie Quote Matcher</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Organizer Settings" title="Organizer Settings">⚙️</button>
+    </header>
+
+    <!-- Victory Reveal Card -->
+    <section class="card victory-card hidden" id="victoryCard">
+      <h2>🍿 ALL QUOTES MATCHED!</h2>
+      <p style="margin: 0; font-size: 0.88rem; color: #dcfce7;">You know your holiday classics! Copy this secret word into Goosechase:</p>
+      <div class="secret-box" id="secretOutput">BUDDY</div>
+      <button class="btn btn-gold" id="copySecretBtn">📋 Copy Secret Word</button>
+    </section>
+
+    <!-- Main Game Card -->
+    <section class="card">
+      <div class="top-bar">
+        <div class="progress-pill" id="progressPill">Matched: 0 / 5</div>
+        <button class="audio-btn" id="readQuoteBtn">🔊 Read Selected Quote</button>
+      </div>
+
+      <div class="instruction-banner" id="statusBanner">
+        Tap a <strong>Movie Quote</strong> on the left, then tap its <strong>Movie</strong> on the right!
+      </div>
+
+      <div class="match-grid">
+        <div>
+          <div class="col-header">Famous Quote</div>
+          <div class="col-stack" id="quotesCol"></div>
+        </div>
+        <div>
+          <div class="col-header">Holiday Movie</div>
+          <div class="col-stack" id="moviesCol"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PIN Lock Modal -->
+  <div class="modal-backdrop hidden" id="pinModal">
+    <div class="modal-panel">
+      <h2>🔒 Organizer Access Only</h2>
+      <p class="hint-text">Enter your 4-digit Organizer PIN to customize movie quotes, view the secret word, or generate Goosechase links.</p>
+      <div class="field">
+        <label for="pinInput">Organizer PIN</label>
+        <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" />
+      </div>
+      <p class="error-text hidden" id="pinError">Incorrect PIN. Try again.</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="closePinBtn">Cancel</button>
+        <button class="btn btn-gold" id="submitPinBtn">Unlock Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Organizer Setup Modal -->
+  <div class="modal-backdrop hidden" id="setupModal">
+    <div class="modal-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>⚙️ Movie Matcher Setup</h2>
+        <button class="icon-btn" id="closeSetupBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="secretInput">Secret Goosechase Word</label>
+        <input type="text" id="secretInput" maxlength="28" placeholder="BUDDY" />
+      </div>
+
+      <div class="field">
+        <label for="packSelect">Quote Deck Preset</label>
+        <select id="packSelect">
+          <option value="0">Deck 1: Iconic Classics (Elf, Home Alone, Griswolds, Grinch, Polar Express)</option>
+          <option value="1">Deck 2: Fan Favorites (A Christmas Story, Die Hard, Klaus, Santa Clause, Rudolph)</option>
+          <option value="2">Deck 3: Family Comedy Mix (Elf, Home Alone 2, Scrooged, Jingle All the Way, Arthur Christmas)</option>
+          <option value="custom">Custom 5 Quote Pairs (Built into Link)</option>
+        </select>
+      </div>
+
+      <div id="customPairsWrap" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <p class="hint-text">Keep quotes short so the generated URL stays under 255 characters.</p>
+        <div id="customPairsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <div class="char-badge" id="charCounterBadge">
+        <span>Goosechase Link Length</span>
+        <span id="charCountText">0 / 255 chars</span>
+      </div>
+
+      <textarea class="url-box" id="generatedUrlBox" readonly></textarea>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="applyPreviewBtn">Apply & Test</button>
+        <button class="btn btn-success" id="copyLinkBtn">🔗 Copy Mission Link</button>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid #1e293b; width: 100%; margin: 4px 0;" />
+
+      <div class="field">
+        <label for="newPinInput">Change Organizer PIN (Saved on This Device)</label>
+        <div class="btn-row">
+          <input type="password" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="New PIN (e.g. 1225)" />
+          <button class="btn btn-secondary" id="savePinBtn">Update PIN</button>
+        </div>
+        <p class="hint-text" id="pinSaveStatus">Default PIN is 1225.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_CFG_KEY = "jrg_movie_quotes_v1_cfg";
+      const STORAGE_PIN_KEY = "jrg_movie_quotes_v1_pin";
+      const DEFAULT_PIN = "1225";
+      const XOR_KEY = "CINEMA2026";
+
+      const PRESET_DECKS = [
+        [
+          { quote: "“The best way to spread Christmas cheer is singing loud for all to hear.”", movie: "Elf" },
+          { quote: "“Keep the change, ya filthy animal!”", movie: "Home Alone" },
+          { quote: "“Where do you think you're going? Nobody's leaving! Nobody's walking out on this fun, old-fashioned family Christmas!”", movie: "Christmas Vacation" },
+          { quote: "“Maybe Christmas doesn't come from a store. Maybe Christmas, perhaps, means a little bit more!”", movie: "How the Grinch Stole Christmas" },
+          { quote: "“Seeing is believing, but sometimes the most real things in the world are the things we can't see.”", movie: "The Polar Express" }
+        ],
+        [
+          { quote: "“You'll shoot your eye out, kid!”", movie: "A Christmas Story" },
+          { quote: "“Now I have a machine gun. Ho-ho-ho.”", movie: "Die Hard" },
+          { quote: "“A true selfless act always sparks another.”", movie: "Klaus" },
+          { quote: "“Seeing isn't believing. Believing is seeing.”", movie: "The Santa Clause" },
+          { quote: "“Why am I such a misfit? I am not just a nitwit!”", movie: "Rudolph the Red-Nosed Reindeer" }
+        ],
+        [
+          { quote: "“You sit on a throne of lies!”", movie: "Elf" },
+          { quote: "“Merry Christmas, ya filthy animal. And a Happy New Year.”", movie: "Home Alone 2" },
+          { quote: "“Put that cookie down! Now!”", movie: "Jingle All the Way" },
+          { quote: "“There's always time for one more bow!”", movie: "Arthur Christmas" },
+          { quote: "“Every time a bell rings, an angel gets his wings.”", movie: "It's a Wonderful Life" }
+        ]
+      ];
+
+      function hashPin(str) {
+        let h1 = 0xdeadbeef ^ str.length;
+        let h2 = 0x41c6ce57 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+      }
+
+      function getStoredPinHash() {
+        try {
+          return localStorage.getItem(STORAGE_PIN_KEY) || hashPin(DEFAULT_PIN);
+        } catch (e) {
+          return hashPin(DEFAULT_PIN);
+        }
+      }
+
+      function xorEncode(plain) {
+        let out = "";
+        for (let i = 0; i < plain.length; i++) {
+          const code = plain.charCodeAt(i) ^ XOR_KEY.charCodeAt(i % XOR_KEY.length);
+          out += String.fromCharCode(code);
+        }
+        return btoa(out).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function xorDecode(encoded) {
+        try {
+          let b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          const raw = atob(b64);
+          let out = "";
+          for (let i = 0; i < raw.length; i++) {
+            const code = raw.charCodeAt(i) ^ XOR_KEY.charCodeAt(i % XOR_KEY.length);
+            out += String.fromCharCode(code);
+          }
+          return out;
+        } catch (e) {
+          return "";
+        }
+      }
+
+      let state = {
+        secret: "BUDDY",
+        pack: "0",
+        customPairs: [
+          { quote: "Son of a nutcracker!", movie: "Elf" },
+          { quote: "Buzz, your girlfriend... woof!", movie: "Home Alone" },
+          { quote: "Shitter's full!", movie: "Christmas Vacation" },
+          { quote: "Stink, stank, stunk!", movie: "The Grinch" },
+          { quote: "Hot chocolate!", movie: "The Polar Express" }
+        ]
+      };
+
+      let isMissionLink = false;
+      let activeDeck = [];
+      let selectedQuoteIdx = null;
+      let selectedMovieIdx = null;
+      let matchedIds = new Set();
+      let cooldownActive = false;
+      let headerTapCount = 0;
+      let headerTapTimer = null;
+
+      function loadInitialState() {
+        const params = new URLSearchParams(window.location.search);
+        const mParam = params.get("m");
+        if (mParam) {
+          const decoded = xorDecode(mParam);
+          const parts = decoded.split("|");
+          if (parts.length >= 2) {
+            state.secret = parts[0] || "BUDDY";
+            state.pack = parts[1] || "0";
+            if (state.pack === "custom" && parts.length >= 12) {
+              const pairs = [];
+              for (let i = 0; i < 5; i++) {
+                pairs.push({
+                  quote: parts[2 + i * 2] || "",
+                  movie: parts[3 + i * 2] || ""
+                });
+              }
+              state.customPairs = pairs;
+            }
+            isMissionLink = true;
+            return;
+          }
+        }
+
+        try {
+          const saved = localStorage.getItem(STORAGE_CFG_KEY);
+          if (saved) {
+            state = { ...state, ...JSON.parse(saved) };
+          }
+        } catch (e) {
+          // Ignore storage error
+        }
+      }
+
+      function saveLocalState() {
+        try {
+          localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // DOM Refs
+      const openSettingsBtn = document.getElementById("openSettingsBtn");
+      const secretHeader = document.getElementById("secretHeader");
+      const progressPill = document.getElementById("progressPill");
+      const readQuoteBtn = document.getElementById("readQuoteBtn");
+      const statusBanner = document.getElementById("statusBanner");
+      const quotesCol = document.getElementById("quotesCol");
+      const moviesCol = document.getElementById("moviesCol");
+      const victoryCard = document.getElementById("victoryCard");
+      const secretOutput = document.getElementById("secretOutput");
+      const copySecretBtn = document.getElementById("copySecretBtn");
+
+      // Modals
+      const pinModal = document.getElementById("pinModal");
+      const pinInput = document.getElementById("pinInput");
+      const pinError = document.getElementById("pinError");
+      const closePinBtn = document.getElementById("closePinBtn");
+      const submitPinBtn = document.getElementById("submitPinBtn");
+
+      const setupModal = document.getElementById("setupModal");
+      const closeSetupBtn = document.getElementById("closeSetupBtn");
+      const secretInput = document.getElementById("secretInput");
+      const packSelect = document.getElementById("packSelect");
+      const customPairsWrap = document.getElementById("customPairsWrap");
+      const customPairsList = document.getElementById("customPairsList");
+      const charCounterBadge = document.getElementById("charCounterBadge");
+      const charCountText = document.getElementById("charCountText");
+      const generatedUrlBox = document.getElementById("generatedUrlBox");
+      const applyPreviewBtn = document.getElementById("applyPreviewBtn");
+      const copyLinkBtn = document.getElementById("copyLinkBtn");
+      const newPinInput = document.getElementById("newPinInput");
+      const savePinBtn = document.getElementById("savePinBtn");
+      const pinSaveStatus = document.getElementById("pinSaveStatus");
+
+      function speakText(txt) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(txt.replace(/[“”]/g, ""));
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      }
+
+      function setBanner(html, type) {
+        statusBanner.innerHTML = html;
+        statusBanner.className = "instruction-banner" + (type ? " " + type : "");
+      }
+
+      function startNewGame() {
+        const sourceDeck =
+          state.pack === "custom"
+            ? state.customPairs.filter((p) => p.quote.trim() && p.movie.trim())
+            : PRESET_DECKS[parseInt(state.pack, 10) || 0] || PRESET_DECKS[0];
+
+        activeDeck = sourceDeck.map((item, idx) => ({
+          id: idx,
+          quote: item.quote,
+          movie: item.movie
+        }));
+
+        matchedIds = new Set();
+        selectedQuoteIdx = null;
+        selectedMovieIdx = null;
+        cooldownActive = false;
+        victoryCard.classList.add("hidden");
+        setBanner("Tap a <strong>Movie Quote</strong> on the left, then tap its <strong>Movie</strong> on the right!");
+        renderBoard();
+      }
+
+      let shuffledQuotes = [];
+      let shuffledMovies = [];
+
+      function renderBoard() {
+        shuffledQuotes = shuffleArray(activeDeck);
+        shuffledMovies = shuffleArray(activeDeck);
+        redrawTiles();
+      }
+
+      function redrawTiles() {
+        progressPill.textContent = `Matched: ${matchedIds.size} / ${activeDeck.length}`;
+        quotesCol.innerHTML = "";
+        moviesCol.innerHTML = "";
+
+        shuffledQuotes.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile";
+          btn.dataset.id = item.id;
+          btn.textContent = item.quote;
+
+          if (matchedIds.has(item.id)) {
+            btn.classList.add("matched");
+            btn.disabled = true;
+          } else if (selectedQuoteIdx === item.id) {
+            btn.classList.add("selected");
+          }
+
+          btn.addEventListener("click", () => handleQuoteTap(item.id));
+          quotesCol.appendChild(btn);
+        });
+
+        shuffledMovies.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile movie-tile";
+          btn.dataset.id = item.id;
+          btn.textContent = item.movie;
+
+          if (matchedIds.has(item.id)) {
+            btn.classList.add("matched");
+            btn.disabled = true;
+          } else if (selectedMovieIdx === item.id) {
+            btn.classList.add("selected");
+          }
+
+          btn.addEventListener("click", () => handleMovieTap(item.id));
+          moviesCol.appendChild(btn);
+        });
+      }
+
+      function handleQuoteTap(id) {
+        if (cooldownActive || matchedIds.has(id)) return;
+        selectedQuoteIdx = selectedQuoteIdx === id ? null : id;
+        redrawTiles();
+        if (selectedQuoteIdx !== null && selectedMovieIdx !== null) {
+          evaluateMatch();
+        }
+      }
+
+      function handleMovieTap(id) {
+        if (cooldownActive || matchedIds.has(id)) return;
+        selectedMovieIdx = selectedMovieIdx === id ? null : id;
+        redrawTiles();
+        if (selectedQuoteIdx !== null && selectedMovieIdx !== null) {
+          evaluateMatch();
+        }
+      }
+
+      function evaluateMatch() {
+        const qId = selectedQuoteIdx;
+        const mId = selectedMovieIdx;
+
+        if (qId === mId) {
+          matchedIds.add(qId);
+          selectedQuoteIdx = null;
+          selectedMovieIdx = null;
+          if (navigator.vibrate) navigator.vibrate(60);
+
+          if (matchedIds.size === activeDeck.length) {
+            setBanner("🎉 Perfect! All Christmas movie quotes matched!", "good");
+            secretOutput.textContent = state.secret.toUpperCase();
+            victoryCard.classList.remove("hidden");
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+          } else {
+            setBanner("✅ Match locked! Pick the next quote.", "good");
+          }
+          redrawTiles();
+        } else {
+          // Wrong match -> short cooldown to prevent spam tapping
+          cooldownActive = true;
+          const qEl = quotesCol.querySelector(`[data-id="${qId}"]`);
+          const mEl = moviesCol.querySelector(`[data-id="${mId}"]`);
+          if (qEl) qEl.classList.add("shake");
+          if (mEl) mEl.classList.add("shake");
+          if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+
+          let secs = 5;
+          setBanner(`❌ Not a match! Rewinding tape... (${secs}s)`, "warn");
+          const timer = setInterval(() => {
+            secs--;
+            if (secs > 0) {
+              setBanner(`❌ Not a match! Rewinding tape... (${secs}s)`, "warn");
+            } else {
+              clearInterval(timer);
+              cooldownActive = false;
+              selectedQuoteIdx = null;
+              selectedMovieIdx = null;
+              setBanner("Try again! Tap a quote and its matching movie.");
+              redrawTiles();
+            }
+          }, 1000);
+        }
+      }
+
+      readQuoteBtn.addEventListener("click", () => {
+        if (selectedQuoteIdx !== null) {
+          const found = activeDeck.find((item) => item.id === selectedQuoteIdx);
+          if (found) speakText(found.quote);
+        } else {
+          const nextUnmatched = shuffledQuotes.find((item) => !matchedIds.has(item.id));
+          if (nextUnmatched) {
+            selectedQuoteIdx = nextUnmatched.id;
+            redrawTiles();
+            speakText(nextUnmatched.quote);
+          }
+        }
+      });
+
+      function renderCustomInputs() {
+        customPairsList.innerHTML = "";
+        for (let i = 0; i < 5; i++) {
+          const row = document.createElement("div");
+          row.className = "custom-pair";
+          const qIn = document.createElement("input");
+          qIn.type = "text";
+          qIn.maxLength = 42;
+          qIn.placeholder = `Quote #${i + 1}`;
+          qIn.value = state.customPairs[i]?.quote || "";
+          qIn.dataset.idx = i;
+          qIn.dataset.role = "quote";
+
+          const mIn = document.createElement("input");
+          mIn.type = "text";
+          mIn.maxLength = 24;
+          mIn.placeholder = `Movie #${i + 1}`;
+          mIn.value = state.customPairs[i]?.movie || "";
+          mIn.dataset.idx = i;
+          mIn.dataset.role = "movie";
+
+          [qIn, mIn].forEach((inp) => {
+            inp.addEventListener("input", () => {
+              const idx = parseInt(inp.dataset.idx, 10);
+              state.customPairs[idx][inp.dataset.role] = inp.value.replace(/\|/g, "");
+              buildMissionUrl();
+            });
+          });
+
+          row.appendChild(qIn);
+          row.appendChild(mIn);
+          customPairsList.appendChild(row);
+        }
+      }
+
+      function buildMissionUrl() {
+        const secStr = (secretInput.value.trim() || "BUDDY").toUpperCase().replace(/\|/g, "");
+        const packVal = packSelect.value;
+        let payload = `${secStr}|${packVal}`;
+
+        if (packVal === "custom") {
+          const flat = [];
+          for (let i = 0; i < 5; i++) {
+            const q = (state.customPairs[i]?.quote || "").trim().replace(/\|/g, "");
+            const m = (state.customPairs[i]?.movie || "").trim().replace(/\|/g, "");
+            flat.push(q, m);
+          }
+          payload += "|" + flat.join("|");
+        }
+
+        const token = xorEncode(payload);
+        const baseUrl = window.location.origin + window.location.pathname;
+        const fullUrl = `${baseUrl}?m=${token}`;
+
+        generatedUrlBox.value = fullUrl;
+        const len = fullUrl.length;
+        charCountText.textContent = `${len} / 255 chars`;
+        if (len > 255) {
+          charCounterBadge.classList.add("over");
+          copyLinkBtn.disabled = true;
+          copyLinkBtn.style.opacity = "0.5";
+        } else {
+          charCounterBadge.classList.remove("over");
+          copyLinkBtn.disabled = false;
+          copyLinkBtn.style.opacity = "1";
+        }
+      }
+
+      function openPinPrompt() {
+        pinInput.value = "";
+        pinError.classList.add("hidden");
+        pinModal.classList.remove("hidden");
+        setTimeout(() => pinInput.focus(), 80);
+      }
+
+      function openSetupModal() {
+        secretInput.value = state.secret;
+        packSelect.value = state.pack;
+        customPairsWrap.classList.toggle("hidden", state.pack !== "custom");
+        renderCustomInputs();
+        buildMissionUrl();
+        setupModal.classList.remove("hidden");
+      }
+
+      openSettingsBtn.addEventListener("click", openPinPrompt);
+
+      secretHeader.addEventListener("click", () => {
+        headerTapCount++;
+        clearTimeout(headerTapTimer);
+        if (headerTapCount >= 5) {
+          headerTapCount = 0;
+          openPinPrompt();
+          return;
+        }
+        headerTapTimer = setTimeout(() => {
+          headerTapCount = 0;
+        }, 1400);
+      });
+
+      closePinBtn.addEventListener("click", () => pinModal.classList.add("hidden"));
+
+      submitPinBtn.addEventListener("click", () => {
+        const entered = pinInput.value.trim();
+        if (hashPin(entered) === getStoredPinHash()) {
+          pinModal.classList.add("hidden");
+          openSetupModal();
+        } else {
+          pinError.classList.remove("hidden");
+          pinInput.select();
+        }
+      });
+
+      pinInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") submitPinBtn.click();
+      });
+
+      closeSetupBtn.addEventListener("click", () => setupModal.classList.add("hidden"));
+
+      secretInput.addEventListener("input", buildMissionUrl);
+
+      packSelect.addEventListener("change", () => {
+        state.pack = packSelect.value;
+        customPairsWrap.classList.toggle("hidden", state.pack !== "custom");
+        buildMissionUrl();
+      });
+
+      applyPreviewBtn.addEventListener("click", () => {
+        state.secret = (secretInput.value.trim() || "BUDDY").toUpperCase();
+        state.pack = packSelect.value;
+        saveLocalState();
+        setupModal.classList.add("hidden");
+        startNewGame();
+      });
+
+      copyLinkBtn.addEventListener("click", async () => {
+        buildMissionUrl();
+        if (generatedUrlBox.value.length > 255) return;
+        try {
+          await navigator.clipboard.writeText(generatedUrlBox.value);
+          copyLinkBtn.textContent = "✅ Copied!";
+          setTimeout(() => {
+            copyLinkBtn.textContent = "🔗 Copy Mission Link";
+          }, 1800);
+        } catch (e) {
+          generatedUrlBox.select();
+          document.execCommand("copy");
+        }
+      });
+
+      savePinBtn.addEventListener("click", () => {
+        const nextPin = newPinInput.value.trim();
+        if (nextPin.length < 4) {
+          pinSaveStatus.textContent = "PIN must be at least 4 digits.";
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_PIN_KEY, hashPin(nextPin));
+          newPinInput.value = "";
+          pinSaveStatus.textContent = "✅ New PIN saved on this device!";
+        } catch (e) {
+          pinSaveStatus.textContent = "⚠️ Could not save PIN in private browsing.";
+        }
+      });
+
+      copySecretBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(secretOutput.textContent);
+          copySecretBtn.textContent = "✅ Copied to Clipboard!";
+          setTimeout(() => {
+            copySecretBtn.textContent = "📋 Copy Secret Word";
+          }, 2000);
+        } catch (e) {
+          // Ignore
+        }
+      });
+
+      // Boot
+      loadInitialState();
+      if (isMissionLink) {
+        openSettingsBtn.classList.add("hidden");
+      }
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>
